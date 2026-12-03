@@ -160,8 +160,11 @@ func Test_unknown_command_state(t *testing.T) {
 	_, err := status(state)
 	assert.ErrorContains(t, err, "Failed to find command state")
 
-	_, err = stop(state)
-	assert.ErrorContains(t, err, "Failed to find command state")
+	// a repeated stop finds no command state: already stopped, so a warning instead of an error
+	result, err := stop(state)
+	assert.NoError(t, err)
+	assert.Len(t, *result.Messages, 1)
+	assert.Equal(t, action_kit_api.Warn, *(*result.Messages)[0].Level)
 }
 
 func Test_status_log_file_not_writable(t *testing.T) {
