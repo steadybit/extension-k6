@@ -14,6 +14,7 @@ import (
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"net/http"
 	"testing"
 )
 
@@ -67,6 +68,13 @@ func Test_isCloudRunStillRunning(t *testing.T) {
 	httpmock.RegisterResponder("GET", "https://api.k6.io/loadtests/v2/runs/5-aborted", httpmock.NewStringResponder(200, "{\"k6-run\": {\"run_status\": 5}}"))
 	httpmock.RegisterResponder("GET", "https://api.k6.io/loadtests/v2/runs/98-error", httpmock.NewErrorResponder(fmt.Errorf("error")))
 	httpmock.RegisterResponder("GET", "https://api.k6.io/loadtests/v2/runs/99-invalid", httpmock.NewStringResponder(200, "invalid json"))
+	config.Config.CloudApiToken = "test-token"
+	httpmock.RegisterResponder("GET", "https://api.k6.io/loadtests/v2/runs/2-authenticated", func(req *http.Request) (*http.Response, error) {
+		if req.Header.Get("Authorization") != "token test-token" {
+			return httpmock.NewStringResponse(401, ""), nil
+		}
+		return httpmock.NewStringResponse(200, "{\"k6-run\": {\"run_status\": 2}}"), nil
+	})
 	httpmock.RegisterNoResponder(httpmock.NewStringResponder(404, ""))
 
 	tests := []struct {
@@ -78,6 +86,12 @@ func Test_isCloudRunStillRunning(t *testing.T) {
 		{
 			name:       "Running",
 			cloudRunId: "2-running",
+			want:       true,
+			wantErr:    assert.NoError,
+		},
+		{
+			name:       "Sends the token",
+			cloudRunId: "2-authenticated",
 			want:       true,
 			wantErr:    assert.NoError,
 		},
@@ -148,12 +162,12 @@ func Test_stopCloudRun(t *testing.T) {
 		{
 			name:       "Not Found",
 			cloudRunId: "not-found",
-			wantErr:    assert.NoError,
+			wantErr:    assert.Error,
 		},
 		{
 			name:       "ServerError",
 			cloudRunId: "failure",
-			wantErr:    assert.NoError,
+			wantErr:    assert.Error,
 		},
 		{
 			name:       "error",
