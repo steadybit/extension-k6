@@ -98,3 +98,15 @@ func Test_k6Environment_withAllowList(t *testing.T) {
 		}
 	}
 }
+
+func Test_maskedCommand(t *testing.T) {
+	command := []string{"k6", "run", "script.js", "--env", "API_KEY=secret", "-e", "PASSWORD=a=b", "--env", "NOVALUE", "--out", "json=metrics.json"}
+	got := maskedCommand(command)
+	want := "k6 run script.js --env API_KEY=*** -e PASSWORD=*** --env NOVALUE --out json=metrics.json"
+	if got != want {
+		t.Errorf("maskedCommand() = %q, want %q", got, want)
+	}
+	if command[4] != "API_KEY=secret" {
+		t.Errorf("maskedCommand() modified the command: %v", command)
+	}
+}
