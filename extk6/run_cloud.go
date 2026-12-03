@@ -72,8 +72,15 @@ func (l *k6LoadTestCloudAction) Stop(_ context.Context, state *K6LoadTestRunStat
 
 	// Always stop the local k6 process and collect its artifacts, even if the cloud run could not be checked or stopped.
 	result, err := stop(state)
-	if err != nil || cloudErr == nil {
+	if err != nil {
+		if cloudErr != nil {
+			// Only one error can be returned; keep the cloud one visible, the run may still use quota.
+			log.Error().Err(cloudErr).Msgf("Failed to stop the k6 cloud run %s, it may still be running.", state.CloudRunId)
+		}
 		return result, err
+	}
+	if cloudErr == nil {
+		return result, nil
 	}
 	if result == nil {
 		result = &action_kit_api.StopResult{}
