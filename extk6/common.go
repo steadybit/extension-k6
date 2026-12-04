@@ -350,7 +350,13 @@ func stop(state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
 
 	cmdState, err := extcmd.GetCmdState(state.CmdStateID)
 	if err != nil {
-		return nil, extension_kit.ToError("Failed to find command state", err)
+		// Already stopped by an earlier stop call (the state is removed below), or lost with an extension restart, which
+		// also ends the k6 process. Not an error, so that a retried stop can still reach the cloud stop.
+		return &action_kit_api.StopResult{
+			Messages: &action_kit_api.Messages{
+				{Level: new(action_kit_api.Warn), Message: "The local k6 process was already stopped, its output is no longer available."},
+			},
+		}, nil
 	}
 	extcmd.RemoveCmdState(state.CmdStateID)
 

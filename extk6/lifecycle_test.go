@@ -18,6 +18,7 @@ import (
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
 	"github.com/steadybit/extension-k6/config"
+	"github.com/steadybit/extension-kit/extcmd"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -159,8 +160,11 @@ func Test_unknown_command_state(t *testing.T) {
 	_, err := status(state)
 	assert.ErrorContains(t, err, "Failed to find command state")
 
-	_, err = stop(state)
-	assert.ErrorContains(t, err, "Failed to find command state")
+	// a repeated stop finds no command state: already stopped, so a warning instead of an error
+	result, err := stop(state)
+	assert.NoError(t, err)
+	assert.Len(t, *result.Messages, 1)
+	assert.Equal(t, action_kit_api.Warn, *(*result.Messages)[0].Level)
 }
 
 func Test_status_log_file_not_writable(t *testing.T) {
@@ -415,13 +419,34 @@ func Test_cloudAction_Stop(t *testing.T) {
 	})
 
 	t.Run("status request fails", func(t *testing.T) {
-		_, err := action.Stop(context.Background(), &K6LoadTestRunState{CloudRunId: "broken"})
-		assert.ErrorContains(t, err, "failed to get k6 cloud status")
+		result, err := action.Stop(context.Background(), &K6LoadTestRunState{CloudRunId: "broken"})
+		require.NoError(t, err)
+		require.NotNil(t, result.Error)
+		assert.Contains(t, *result.Error.Detail, "failed to get k6 cloud status")
 	})
 
 	t.Run("stop request fails", func(t *testing.T) {
-		_, err := action.Stop(context.Background(), &K6LoadTestRunState{CloudRunId: "stop-fails"})
-		assert.ErrorContains(t, err, "failed to stop k6 cloud")
+		result, err := action.Stop(context.Background(), &K6LoadTestRunState{CloudRunId: "stop-fails"})
+		require.NoError(t, err)
+		require.NotNil(t, result.Error)
+		assert.Contains(t, *result.Error.Detail, "failed to stop k6 cloud")
+	})
+
+	t.Run("stops the local k6 process even if the status request fails", func(t *testing.T) {
+		state := K6LoadTestRunState{
+			Command:     []string{"sleep", "60"},
+			ExecutionId: newExecutionDir(t),
+			CloudRunId:  "broken",
+		}
+		_, err := start(&state, "")
+		require.NoError(t, err)
+
+		result, err := action.Stop(context.Background(), &state)
+		require.NoError(t, err)
+		require.NotNil(t, result.Error)
+		require.NotNil(t, result.Artifacts)
+		_, err = extcmd.GetCmdState(state.CmdStateID)
+		assert.Error(t, err, "the command state is removed once the local process is stopped")
 	})
 
 	t.Run("no cloud run id", func(t *testing.T) {
