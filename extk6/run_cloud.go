@@ -60,30 +60,53 @@ func (l *k6LoadTestCloudAction) Status(_ context.Context, state *K6LoadTestRunSt
 }
 
 func (l *k6LoadTestCloudAction) Stop(_ context.Context, state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
+	var cloudErr error
 	if state.CloudRunId != "" {
 		running, err := isCloudRunStillRunning(state.CloudRunId)
 		if err != nil {
-			return nil, err
-		}
-		if running {
-			err = stopCloudRun(state.CloudRunId)
-			if err != nil {
-				return nil, err
-			}
+			cloudErr = err
+		} else if running {
+			cloudErr = stopCloudRun(state.CloudRunId)
 		}
 	}
 
-	return stop(state)
+	// Always stop the local k6 process and collect its artifacts, even if the cloud run could not be checked or stopped.
+	result, err := stop(state)
+	if err != nil {
+		if cloudErr != nil {
+			// Only one error can be returned; keep the cloud one visible, the run may still use quota.
+			log.Error().Err(cloudErr).Msgf("Failed to stop the k6 cloud run %s, it may still be running.", state.CloudRunId)
+		}
+		return result, err
+	}
+	if cloudErr == nil {
+		return result, nil
+	}
+	if result == nil {
+		result = &action_kit_api.StopResult{}
+	}
+	result.Error = &action_kit_api.ActionKitError{
+		Title:  fmt.Sprintf("Failed to stop the k6 cloud run %s, it may still be running.", state.CloudRunId),
+		Detail: new(cloudErr.Error()),
+		Status: new(action_kit_api.Errored),
+	}
+	return result, nil
 }
 
 func isCloudRunStillRunning(cloudRunId string) (bool, error) {
-	res, err := http.Get(fmt.Sprintf("%s/loadtests/v2/runs/%s", config.Config.CloudApiBaseUrl, cloudRunId))
+	r, err := http.NewRequest("GET", fmt.Sprintf("%s/loadtests/v2/runs/%s", config.Config.CloudApiBaseUrl, cloudRunId), nil)
+	if err != nil {
+		return false, fmt.Errorf("failed to get k6 cloud status: %w", err)
+	}
+	r.Header.Add("Authorization", fmt.Sprintf("token %s", config.Config.CloudApiToken))
+	res, err := http.DefaultClient.Do(r)
 	if err != nil {
 		return false, fmt.Errorf("failed to get k6 cloud status: %s", err.Error())
-	} else if !(res.StatusCode >= http.StatusOK && res.StatusCode < http.StatusMultipleChoices) {
-		return false, fmt.Errorf("failed to get k6 cloud status: %d - %s", res.StatusCode, res.Status)
 	}
 	defer func() { _ = res.Body.Close() }()
+	if !(res.StatusCode >= http.StatusOK && res.StatusCode < http.StatusMultipleChoices) {
+		return false, fmt.Errorf("failed to get k6 cloud status: %d - %s", res.StatusCode, res.Status)
+	}
 
 	var status StatusResponse
 	if err := json.NewDecoder(res.Body).Decode(&status); err != nil {
@@ -108,11 +131,10 @@ func stopCloudRun(cloudRunId string) error {
 	}
 
 	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode >= http.StatusOK && res.StatusCode < http.StatusMultipleChoices {
-		log.Info().Msg("K6 cloud stop requested.")
-	} else {
-		log.Info().Msgf("K6 cloud stop responded with HTTP Status %s.", res.Status)
+	if !(res.StatusCode >= http.StatusOK && res.StatusCode < http.StatusMultipleChoices) {
+		return fmt.Errorf("failed to stop k6 cloud: HTTP status %s", res.Status)
 	}
+	log.Info().Msg("K6 cloud stop requested.")
 	return nil
 }
 
