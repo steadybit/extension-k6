@@ -1,7 +1,24 @@
 # Changelog
 
-## Unreleased
+## v1.4.6
 
+- chore(deps): bump extension-kit to v1.13.1 and discovery-kit SDK to v1.5.1
+- chore(deps): bump github.com/KimMachineGun/automemlimit
+- chore(deps): bump github.com/steadybit/action-kit/go/action_kit_test
+- chore(deps): bump k8s.io/client-go from 0.37.2 to 0.37.3
+- chore(deps): update action_kit_sdk to v1.4.3 and discovery_kit_sdk to v1.5.2
+- chore(deps): update discovery_kit_sdk to v1.5.3
+- chore(deps): update discovery_kit_sdk to v1.6.0
+- chore: add GHSA-vf52-ppm4-c35w to trivyignore
+- chore: authenticate the k6 cloud status check and always stop the local k6 process
+- chore: log the cloud stop error when the local stop fails too
+- chore: make a repeated k6 stop a no-op for the local process
+- chore: mask --env values in the logged k6 command
+- chore: remove invalid artifacthub.io/images annotation
+- chore: stop passing the unused token to ghcr-cleanup (#239)
+- ci: CLA check with a GitHub App token (#231)
+- ci: restart test environments without the deployer token (#237)
+- ci: stop passing unused secrets to the shared workflow (#236)
 - fix: --env values are masked in the logged command; the cloud run status check is authenticated; the local k6 process is always stopped
 
 ## v1.4.5
