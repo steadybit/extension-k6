@@ -1,1 +1,6 @@
-vulnerabilities: []
+vulnerabilities:
+  - id: GHSA-vf52-ppm4-c35w
+    paths:
+      - usr/local/bin/k6
+    statement: "waiting for an xk6-client-tracing release with go.opentelemetry.io/collector/config/configgrpc and confighttp >= 1.71.0 (k6 v2.4.0 does not fix it)"
+    expired_at: 2027-02-01
