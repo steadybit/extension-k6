@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: --env values are masked in the logged command; the cloud run status check is authenticated; the local k6 process is always stopped
+
 ## v1.4.5
 
 - chore(deps): bump github.com/steadybit/action-kit/go/action_kit_api/v2
