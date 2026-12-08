@@ -28,10 +28,10 @@ FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS k6-builder
 
 ARG TARGETOS
 ARG TARGETARCH
-ARG K6_VERSION=v2.3.0
+ARG K6_VERSION=v2.4.0
 
 RUN apk add --no-cache git
-RUN go install go.k6.io/xk6/cmd/xk6@v1.4.14
+RUN go install go.k6.io/xk6/cmd/xk6@v1.5.1
 
 RUN GOOS=$TARGETOS GOARCH=$TARGETARCH xk6 build --k6-version $K6_VERSION \
   --with github.com/grafana/xk6-dns@latest \
@@ -44,23 +44,18 @@ RUN GOOS=$TARGETOS GOARCH=$TARGETARCH xk6 build --k6-version $K6_VERSION \
   --with github.com/grafana/xk6-sql-driver-postgres@latest \
   --with github.com/grafana/xk6-ssh@latest \
   --with github.com/grafana/xk6-subcommand-explore@latest \
-  --with github.com/grafana/xk6-disruptor@latest \
   --with github.com/grafana/xk6-kubernetes@latest \
-  --with github.com/grafana/xk6-loki@latest \
+  --with github.com/grafana/xk6-loki@96098b19547c6a2b0c8b80295257419d5aba56f3 \
   --with github.com/grafana/xk6-client-prometheus-remote@v0.5.3 \
   --with github.com/grafana/xk6-sql-driver-azuresql@latest \
   --with github.com/grafana/xk6-sql-driver-clickhouse@latest \
   --with github.com/grafana/xk6-sql-driver-sqlserver@latest \
   --with github.com/grafana/xk6-tls@latest \
   --with github.com/grafana/xk6-client-tracing@latest \
-  --with github.com/grafana/xk6-subcommand-httpbin@latest \
-  --with github.com/mostafa/xk6-kafka@latest \
-  --with github.com/tango-tango/xk6-msgpack@latest \
   --with github.com/phymbert/xk6-sse@latest \
   --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
   --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3 \
   --replace github.com/andybalholm/brotli=github.com/andybalholm/brotli@v1.2.8 \
-  --replace github.com/hamba/avro/v2=github.com/hamba/avro/v2@v2.31.0 \
   --output /k6
 ##
 ## Runtime

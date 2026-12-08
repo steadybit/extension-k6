@@ -29,11 +29,8 @@ The Docker image ships a custom k6 binary built with [xk6](https://github.com/gr
 
 | Extension                                                                                    | Description                    |
 |----------------------------------------------------------------------------------------------|--------------------------------|
-| [xk6-disruptor](https://github.com/grafana/xk6-disruptor)                                  | Fault injection for k6         |
-| [xk6-kafka](https://github.com/mostafa/xk6-kafka)                                          | Apache Kafka load testing      |
 | [xk6-kubernetes](https://github.com/grafana/xk6-kubernetes)                                | Kubernetes API interaction     |
 | [xk6-loki](https://github.com/grafana/xk6-loki)                                            | Loki log load testing          |
-| [xk6-msgpack](https://github.com/Tango-Tango/xk6-msgpack)                                  | MessagePack serialization      |
 | [xk6-client-prometheus-remote](https://github.com/grafana/xk6-client-prometheus-remote)    | Prometheus remote write client |
 | [xk6-sql-driver-azuresql](https://github.com/grafana/xk6-sql-driver-azuresql)              | Azure SQL driver for xk6-sql   |
 | [xk6-sql-driver-clickhouse](https://github.com/grafana/xk6-sql-driver-clickhouse)          | ClickHouse driver for xk6-sql  |
@@ -41,7 +38,6 @@ The Docker image ships a custom k6 binary built with [xk6](https://github.com/gr
 | [xk6-sse](https://github.com/phymbert/xk6-sse)                                              | Server-Sent Events (SSE)       |
 | [xk6-tls](https://github.com/grafana/xk6-tls)                                              | TLS metrics and configuration  |
 | [xk6-client-tracing](https://github.com/grafana/xk6-client-tracing)                        | Distributed tracing client     |
-| [xk6-subcommand-httpbin](https://github.com/grafana/xk6-subcommand-httpbin)                | Built-in httpbin test server   |
 
 ## Duration and Virtual Users
 
@@ -89,7 +85,7 @@ passes:
 - `PATH`, `HOME`, `TMPDIR`, `TZ`
 - `SSL_CERT_FILE`, `SSL_CERT_DIR`
 - `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (upper and lower case)
-- `KUBERNETES_SERVICE_HOST`, `KUBERNETES_SERVICE_PORT`, `KUBECONFIG`, for the bundled xk6-kubernetes and xk6-disruptor
+- `KUBERNETES_SERVICE_HOST`, `KUBERNETES_SERVICE_PORT`, `KUBECONFIG`, for the bundled xk6-kubernetes
 - the variables listed in `STEADYBIT_EXTENSION_K6_ENV_ALLOW_LIST` (Helm value `k6.envAllowList`)
 
 The extension's own configuration and secrets (`STEADYBIT_EXTENSION_*`, e.g. `STEADYBIT_EXTENSION_CLOUD_API_TOKEN`) are

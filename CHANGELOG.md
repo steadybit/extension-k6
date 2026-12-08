@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- chore(deps): update the bundled k6 to v2.4.0 and xk6 to v1.5.1; the Loki extension works again
+- note: needs at least a patch release. The xk6-disruptor, xk6-kafka, xk6-msgpack and xk6-subcommand-httpbin extensions are removed: they only support k6 v1 and have not been loaded by the bundled k6 since v1.3.0 (k6 v2.1.0), so scripts importing them already failed
+
 ## v1.4.6
 
 - chore(deps): bump extension-kit to v1.13.1 and discovery-kit SDK to v1.5.1

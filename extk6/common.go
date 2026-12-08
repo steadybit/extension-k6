@@ -138,7 +138,7 @@ var k6EnvAllowList = []string{
 	"PATH", "HOME", "TMPDIR", "TZ",
 	"SSL_CERT_FILE", "SSL_CERT_DIR",
 	"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
-	// for the bundled xk6-kubernetes and xk6-disruptor
+	// for the bundled xk6-kubernetes
 	"KUBERNETES_SERVICE_HOST", "KUBERNETES_SERVICE_PORT", "KUBECONFIG",
 }
 
