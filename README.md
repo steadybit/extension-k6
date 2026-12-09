@@ -106,7 +106,7 @@ only for values that should come from the deployment (e.g. set once via `extraEn
 
 | Environment Variable                            | Helm value                | Meaning                                                                                                                                                                                              | Required | Default |
 |-------------------------------------------------|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|---------|
-| `STEADYBIT_EXTENSION_CLOUD_API_TOKEN`           | `k6.cloudApiToken`        | k6 Cloud API token. If provided, the extension will have the option to run load tests in the k6 cloud.                                                                                               | no      |         |
+| `STEADYBIT_EXTENSION_CLOUD_API_TOKEN`           | `k6.cloudApiToken`        | k6 Cloud API token. If provided, the extension will have the option to run load tests in k6 Cloud.                                                                                               | no      |         |
 | `STEADYBIT_EXTENSION_ENABLE_LOCATION_SELECTION` | `enableLocationSelection` | By default, the platform will select a random instance when executing actions from this extension. If you enable location selection, users can optionally specify the location via target selection. | no      | false   |
 | `STEADYBIT_EXTENSION_K6_ENV_ALLOW_LIST`         | `k6.envAllowList`         | Comma-separated names of additional environment variables passed to k6, see [Environment of k6](#environment-of-k6). Exact names only, `STEADYBIT_EXTENSION_*` variables are ignored.                 | no      |         |
 | `HTTPS_PROXY`                                   | via extraEnv variables    | Configure the proxy to be used for k6 Cloud communication.                                                                                                                                           | no      |         |
@@ -139,7 +139,7 @@ You must provide additional values to activate this extension.
 --set extension-k6.enabled=true \
 ```
 
-If you want to use k6 Cloud you need to provide a k6 cloud api token. You can add it for example with `--set extension-k6.k6.cloudApiToken="111-222-333"`
+If you want to use k6 Cloud you need to provide a k6 Cloud API token. You can add it for example with `--set extension-k6.k6.cloudApiToken="111-222-333"`
 
 Additional configuration options can be found in
 the [helm-chart](https://github.com/steadybit/extension-k6/blob/main/charts/steadybit-extension-k6/values.yaml) of the
