@@ -86,8 +86,8 @@ func (l *k6LoadTestCloudAction) Stop(_ context.Context, state *K6LoadTestRunStat
 		result = &action_kit_api.StopResult{}
 	}
 	result.Error = &action_kit_api.ActionKitError{
-		Title:  fmt.Sprintf("Failed to stop the k6 cloud run %s, it may still be running", state.CloudRunId),
-		Detail: new(cloudErr.Error()),
+		Title:  fmt.Sprintf("Failed to stop k6 Cloud run %s", state.CloudRunId),
+		Detail: new(fmt.Sprintf("The run may still be running: %s", cloudErr.Error())),
 		Status: new(action_kit_api.Errored),
 	}
 	return result, nil

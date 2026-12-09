@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	scenariosConflictTitle  = "The VUs and Duration parameters can't be combined with k6 scenarios"
+	scenariosConflictTitle  = "The Virtual users and Duration parameters can't be combined with k6 scenarios"
 	scenariosConflictDetail = "Clear the parameters or remove the scenarios."
 	inspectTimeout          = 30 * time.Second
 )
