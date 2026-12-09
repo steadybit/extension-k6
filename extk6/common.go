@@ -108,7 +108,7 @@ func getActionDescription(actionId string, label string, description string, hin
 func prepare(state *K6LoadTestRunState, request action_kit_api.PrepareActionRequestBody, command []string) (*action_kit_api.PrepareResult, error) {
 	var config K6LoadTestRunConfig
 	if err := extconversion.Convert(request.Config, &config); err != nil {
-		return nil, extension_kit.ToError("Failed to unmarshal the config.", err)
+		return nil, extension_kit.ToError("Failed to unmarshal the config", err)
 	}
 
 	state.ExecutionId = request.ExecutionId
@@ -122,6 +122,7 @@ func prepare(state *K6LoadTestRunState, request action_kit_api.PrepareActionRequ
 		return &action_kit_api.PrepareResult{
 			Error: &action_kit_api.ActionKitError{
 				Title:  scenariosConflictTitle,
+				Detail: new(scenariosConflictDetail),
 				Status: extutil.Ptr(action_kit_api.Errored),
 			},
 		}, nil
@@ -215,7 +216,7 @@ func start(state *K6LoadTestRunState, token string) (*action_kit_api.StartResult
 	state.CmdStateID = cmdState.Id
 	err := cmd.Start()
 	if err != nil {
-		return nil, extension_kit.ToError("Failed to start command.", err)
+		return nil, extension_kit.ToError("Failed to start command", err)
 	}
 
 	state.Pid = cmd.Process.Pid
@@ -257,10 +258,10 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 		result.Completed = true
 		result.Error = &action_kit_api.ActionKitError{
 			Status: extutil.Ptr(action_kit_api.Failed),
-			Title:  "Some thresholds have failed.",
+			Title:  "Some thresholds have failed",
 		}
 	} else {
-		title := fmt.Sprintf("K6 run failed, exit-code %d", exitCode)
+		title := fmt.Sprintf("k6 run failed, exit-code %d", exitCode)
 		stdOutError := extractErrorFromStdOut(stdOut)
 		if stdOutError != nil {
 			title = *stdOutError

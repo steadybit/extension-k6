@@ -61,7 +61,7 @@ func (l *K6LoadTestRunAction) Describe() action_kit_api.ActionDescription {
 func (l *K6LoadTestRunAction) Prepare(_ context.Context, state *K6LoadTestRunState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	var config K6LoadTestRunConfig
 	if err := extconversion.Convert(request.Config, &config); err != nil {
-		return nil, extension_kit.ToError("Failed to unmarshal the config.", err)
+		return nil, extension_kit.ToError("Failed to unmarshal the config", err)
 	}
 	filename := fmt.Sprintf("/tmp/steadybit/%v/metrics.json", request.ExecutionId) //Folder is managed by action_kit_sdk's file download handling
 	command := []string{

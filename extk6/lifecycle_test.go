@@ -99,7 +99,7 @@ func Test_lifecycle_threshold_failure(t *testing.T) {
 
 			result, _ := awaitCompletion(t, state)
 			require.NotNil(t, result.Error)
-			assert.Equal(t, "Some thresholds have failed.", result.Error.Title)
+			assert.Equal(t, "Some thresholds have failed", result.Error.Title)
 			assert.Equal(t, extutil.Ptr(action_kit_api.Failed), result.Error.Status)
 
 			stopResult, err := stop(state)
@@ -107,7 +107,7 @@ func Test_lifecycle_threshold_failure(t *testing.T) {
 			messages := *stopResult.Messages
 			require.NotEmpty(t, messages)
 			assert.Equal(t, action_kit_api.Error, *messages[len(messages)-1].Level)
-			assert.Equal(t, fmt.Sprintf("K6 run failed with exit code %d", exitCode), messages[len(messages)-1].Message)
+			assert.Equal(t, fmt.Sprintf("k6 run failed with exit code %d", exitCode), messages[len(messages)-1].Message)
 		})
 	}
 }
@@ -128,7 +128,7 @@ func Test_lifecycle_error(t *testing.T) {
 
 		result, _ := awaitCompletion(t, state)
 		require.NotNil(t, result.Error)
-		assert.Equal(t, "K6 run failed, exit-code 3", result.Error.Title)
+		assert.Equal(t, "k6 run failed, exit-code 3", result.Error.Title)
 	})
 }
 
@@ -216,7 +216,7 @@ func Test_prepare_invalid_config(t *testing.T) {
 	_, err := prepare(state, action_kit_api.PrepareActionRequestBody{
 		Config: map[string]any{"environment": "not a list"},
 	}, []string{"k6"})
-	assert.ErrorContains(t, err, "Failed to unmarshal the config.")
+	assert.ErrorContains(t, err, "Failed to unmarshal the config")
 }
 
 func Test_localAction_Prepare(t *testing.T) {

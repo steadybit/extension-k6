@@ -54,7 +54,8 @@ func Test_Prepare_scenarios_conflict(t *testing.T) {
 
 		require.NotNil(t, result)
 		require.NotNil(t, result.Error)
-		assert.Equal(t, "The VUs and Duration parameters can't be combined with k6 scenarios. Clear the parameters or remove the scenarios.", result.Error.Title)
+		assert.Equal(t, "The VUs and Duration parameters can't be combined with k6 scenarios", result.Error.Title)
+		assert.Equal(t, "Clear the parameters or remove the scenarios.", *result.Error.Detail)
 		assert.Equal(t, extutil.Ptr(action_kit_api.Errored), result.Error.Status)
 		assert.Nil(t, state.Command, "nothing is run")
 	}
