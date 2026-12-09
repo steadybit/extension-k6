@@ -25,6 +25,7 @@
 - ci: restart test environments without the deployer token (#237)
 - ci: stop passing unused secrets to the shared workflow (#236)
 - fix: --env values are masked in the logged command; the cloud run status check is authenticated; the local k6 process is always stopped
+- fix: targets no longer disappear while the extension runs its first discovery after a restart. Until that discovery has finished, the extension tells the agent that it is not ready yet instead of reporting no targets, and the agent keeps the targets it already had. Needs [agent 2.5.1](https://changelog.steadybit.com/#agent-2.5.1) or later.
 
 ## v1.4.5
 
