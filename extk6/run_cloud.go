@@ -38,13 +38,13 @@ func (l *k6LoadTestCloudAction) NewEmptyState() K6LoadTestRunState {
 }
 
 func (l *k6LoadTestCloudAction) Describe() action_kit_api.ActionDescription {
-	return *getActionDescription(fmt.Sprintf("%s.cloud", actionIdPrefix), "K6 Cloud", "Execute a K6 load using K6 Cloud.", nil)
+	return *getActionDescription(fmt.Sprintf("%s.cloud", actionIdPrefix), "k6 Cloud", "Execute a k6 load using k6 Cloud.", nil)
 }
 
 func (l *k6LoadTestCloudAction) Prepare(_ context.Context, state *K6LoadTestRunState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	var runConfig K6LoadTestRunConfig
 	if err := extconversion.Convert(request.Config, &runConfig); err != nil {
-		return nil, extension_kit.ToError("Failed to unmarshal the runConfig.", err)
+		return nil, extension_kit.ToError("Failed to unmarshal the runConfig", err)
 	}
 	command := []string{"k6", "cloud", "run", runConfig.File}
 	return prepare(state, request, command)
@@ -86,8 +86,8 @@ func (l *k6LoadTestCloudAction) Stop(_ context.Context, state *K6LoadTestRunStat
 		result = &action_kit_api.StopResult{}
 	}
 	result.Error = &action_kit_api.ActionKitError{
-		Title:  fmt.Sprintf("Failed to stop the k6 cloud run %s, it may still be running.", state.CloudRunId),
-		Detail: new(cloudErr.Error()),
+		Title:  fmt.Sprintf("Failed to stop k6 Cloud run %s", state.CloudRunId),
+		Detail: new(fmt.Sprintf("The run may still be running: %s", cloudErr.Error())),
 		Status: new(action_kit_api.Errored),
 	}
 	return result, nil

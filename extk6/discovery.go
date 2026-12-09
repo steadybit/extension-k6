@@ -39,8 +39,8 @@ func (e *k6LocationDiscovery) Describe() discovery_kit_api.DiscoveryDescription 
 func (e *k6LocationDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
 		Id:       targetType,
-		Label:    discovery_kit_api.PluralLabel{One: "K6 Location", Other: "K6 Locations"},
-		Category: new("execution locations"),
+		Label:    discovery_kit_api.PluralLabel{One: "k6 location", Other: "k6 locations"},
+		Category: new("Execution locations"),
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 

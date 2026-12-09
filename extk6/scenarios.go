@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	scenariosConflictTitle = "The VUs and Duration parameters can't be combined with k6 scenarios. Clear the parameters or remove the scenarios."
-	inspectTimeout         = 30 * time.Second
+	scenariosConflictTitle  = "The Virtual users and Duration parameters can't be combined with k6 scenarios"
+	scenariosConflictDetail = "Clear the parameters or remove the scenarios."
+	inspectTimeout          = 30 * time.Second
 )
 
 // inspectK6 runs `k6 inspect` and returns its stdout, the options of the script or archive as JSON. A variable so

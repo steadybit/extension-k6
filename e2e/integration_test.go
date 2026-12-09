@@ -98,7 +98,7 @@ func testRefuseK6ScenariosWithOverrides(t *testing.T, _ *e2e.Minikube, e *e2e.Ex
 		{"K6_VUS": 2},
 	} {
 		_, err := e.RunActionWithFiles("com.steadybit.extension_k6.run", nil, config, nil, []client.File{scenariosScript(t)})
-		require.ErrorContains(t, err, "The VUs and Duration parameters can't be combined with k6 scenarios.", config)
+		require.ErrorContains(t, err, "The Virtual users and Duration parameters can't be combined with k6 scenarios", config)
 	}
 }
 
