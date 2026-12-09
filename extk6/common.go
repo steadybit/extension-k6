@@ -53,15 +53,15 @@ func getActionDescription(actionId string, label string, description string, hin
 		Description: description,
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(actionIcon),
-		Technology:  new("K6"),
+		Technology:  new("k6"),
 		Kind:        action_kit_api.LoadTest,
 		TimeControl: action_kit_api.TimeControlInternal,
 		Hint:        hint,
 		Parameters: []action_kit_api.ActionParameter{
 			{
 				Name:        "file",
-				Label:       "K6 Script or Archive",
-				Description: new("Upload a single K6 script (.js). If your script imports other local files, bundle them with `k6 archive script.js` and upload the resulting archive (.tar)."),
+				Label:       "k6 script or archive",
+				Description: new("Upload a single k6 script (.js). If your script imports other local files, bundle them with `k6 archive script.js` and upload the resulting archive (.tar)."),
 				Type:        action_kit_api.ActionParameterTypeFile,
 				Required:    new(true),
 				AcceptedFileTypes: new([]string{
@@ -92,7 +92,7 @@ func getActionDescription(actionId string, label string, description string, hin
 			{
 				Name:        "environment",
 				Label:       "Environment variables",
-				Description: new("Environment variables which will be accessible in your k6 script by `${__ENV.foobar}`"),
+				Description: new("Environment variables which will be accessible in your k6 script by `${__ENV.foobar}`."),
 				Type:        action_kit_api.ActionParameterTypeKeyValue,
 				Required:    new(false),
 				Order:       new(4),
@@ -382,7 +382,7 @@ func stop(state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
 	if exitCode != 0 && exitCode != -1 {
 		messages = append(messages, action_kit_api.Message{
 			Level:   extutil.Ptr(action_kit_api.Error),
-			Message: fmt.Sprintf("K6 run failed with exit code %d", exitCode),
+			Message: fmt.Sprintf("k6 run failed with exit code %d", exitCode),
 		})
 	}
 

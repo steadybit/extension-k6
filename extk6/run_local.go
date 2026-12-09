@@ -37,12 +37,12 @@ func (l *K6LoadTestRunAction) Describe() action_kit_api.ActionDescription {
 		Content: "Please note that load tests are executed by the k6 extension participating in the experiment, consuming resources of the system that it is installed in.",
 		Type:    action_kit_api.HintWarning,
 	}
-	description := *getActionDescription(fmt.Sprintf("%s.run", actionIdPrefix), "K6", "Execute a K6 load test.", &hint)
+	description := *getActionDescription(fmt.Sprintf("%s.run", actionIdPrefix), "k6", "Execute a k6 load test.", &hint)
 
 	if config.Config.EnableLocationSelection {
 		description.Parameters = append(description.Parameters, action_kit_api.ActionParameter{
 			Name:  "-",
-			Label: "Filter K6 Locations",
+			Label: "Filter k6 locations",
 			Type:  action_kit_api.ActionParameterTypeTargetSelection,
 			Order: new(5),
 		})

@@ -21,7 +21,7 @@ func Test_discovery_Describe(t *testing.T) {
 
 	target := d.DescribeTarget()
 	assert.Equal(t, targetType, target.Id)
-	assert.Equal(t, "K6 Location", target.Label.One)
+	assert.Equal(t, "k6 location", target.Label.One)
 	assert.NotEmpty(t, target.Table.Columns)
 }
 

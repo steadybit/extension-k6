@@ -38,7 +38,7 @@ func (l *k6LoadTestCloudAction) NewEmptyState() K6LoadTestRunState {
 }
 
 func (l *k6LoadTestCloudAction) Describe() action_kit_api.ActionDescription {
-	return *getActionDescription(fmt.Sprintf("%s.cloud", actionIdPrefix), "K6 Cloud", "Execute a K6 load using K6 Cloud.", nil)
+	return *getActionDescription(fmt.Sprintf("%s.cloud", actionIdPrefix), "k6 Cloud", "Execute a k6 load using k6 Cloud.", nil)
 }
 
 func (l *k6LoadTestCloudAction) Prepare(_ context.Context, state *K6LoadTestRunState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
