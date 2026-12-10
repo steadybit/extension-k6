@@ -34,7 +34,7 @@ func (l *K6LoadTestRunAction) NewEmptyState() K6LoadTestRunState {
 
 func (l *K6LoadTestRunAction) Describe() action_kit_api.ActionDescription {
 	hint := action_kit_api.ActionHint{
-		Content: "Please note that load tests are executed by the k6 extension participating in the experiment, consuming resources of the system that it is installed in.",
+		Content: "Load tests run in the k6 extension that takes part in the experiment and use the resources of the system it is installed on.",
 		Type:    action_kit_api.HintWarning,
 	}
 	description := *getActionDescription(fmt.Sprintf("%s.run", actionIdPrefix), "k6", "Execute a k6 load test.", &hint)
