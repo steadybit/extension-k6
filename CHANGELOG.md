@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: the run error title says "failed with exit code", like the run log
 - fix: wording of the k6 Cloud action description
 - fix: sentence case for all user-visible labels, following the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md)
 - chore(deps): update the bundled k6 to v2.4.0 and xk6 to v1.5.1; the Loki extension works again

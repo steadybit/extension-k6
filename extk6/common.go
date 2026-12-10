@@ -261,7 +261,7 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 			Title:  "Some thresholds have failed",
 		}
 	} else {
-		title := fmt.Sprintf("k6 run failed, exit-code %d", exitCode)
+		title := fmt.Sprintf("k6 run failed with exit code %d", exitCode)
 		stdOutError := extractErrorFromStdOut(stdOut)
 		if stdOutError != nil {
 			title = *stdOutError
