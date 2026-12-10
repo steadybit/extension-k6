@@ -191,7 +191,7 @@ This can be set via helm using the extraEnv variable
 When multiple k6 extensions are deployed in different subsystems (e.g., multiple Kubernetes clusters), it can be tricky to ensure that the load test is performed from the right location when testing cluster-internal URLs or having different load testing hardware sizings.
 To solve this, you can activate the location selection feature.
 Once you do that, the k6 extension discovers itself as a k6 location.
-When configuring the experiment, you can optionally define which extension's deployment should execute the loadtest.
+When configuring the experiment, you can optionally define which extension's deployment should execute the load test.
 Also, the execution locations are part of Steadybit's environment concept, so you can assign permissions for execution locations.
 
 ### Migration guideline
