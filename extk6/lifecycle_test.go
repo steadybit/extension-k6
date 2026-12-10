@@ -128,7 +128,7 @@ func Test_lifecycle_error(t *testing.T) {
 
 		result, _ := awaitCompletion(t, state)
 		require.NotNil(t, result.Error)
-		assert.Equal(t, "k6 run failed, exit-code 3", result.Error.Title)
+		assert.Equal(t, "k6 run failed with exit code 3", result.Error.Title)
 	})
 }
 
