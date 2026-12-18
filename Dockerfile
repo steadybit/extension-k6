@@ -53,7 +53,7 @@ RUN GOOS=$TARGETOS GOARCH=$TARGETARCH xk6 build --k6-version $K6_VERSION \
   --with github.com/grafana/xk6-tls@latest \
   --with github.com/grafana/xk6-client-tracing@latest \
   --with github.com/phymbert/xk6-sse@latest \
-  --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+  --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
   --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.3 \
   --replace github.com/andybalholm/brotli=github.com/andybalholm/brotli@v1.2.8 \
   --output /k6
