@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: the run log no longer shows the values of the variables set in the "Environment variables" parameter or of the k6 Cloud API token when the script prints them, e.g. in a URL or a header. The variables the extension sets for "Duration" and "Virtual users" stay readable
+
 ## v1.4.8
 
 ### Dependency updates
