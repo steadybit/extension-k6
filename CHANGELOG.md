@@ -4,6 +4,18 @@
 
 - fix: the run log no longer shows the values of the variables set in the "Environment variables" parameter or of the k6 Cloud API token when the script prints them, e.g. in a URL or a header. The variables the extension sets for "Duration" and "Virtual users" stay readable
 
+## v1.4.8
+
+### Dependency updates
+
+- github.com/steadybit/action-kit/go/action_kit_test v1.4.17 → v1.4.18
+- github.com/steadybit/discovery-kit/go/discovery_kit_api v1.8.0 → v1.9.0
+- golang.org/x/net v0.63.0 → v0.64.0
+- k8s.io/api v0.37.3 → v0.37.4
+- k8s.io/apimachinery v0.37.3 → v0.37.4
+- k8s.io/client-go v0.37.3 → v0.37.4
+- k8s.io/streaming v0.37.3 → v0.37.4
+
 ## v1.4.7
 
 - fix: hints and error details state the fact or the next step directly, without "please"
