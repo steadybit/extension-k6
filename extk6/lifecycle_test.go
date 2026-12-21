@@ -183,14 +183,26 @@ func Test_status_log_file_not_writable(t *testing.T) {
 
 func Test_start_passes_cloud_token(t *testing.T) {
 	state := &K6LoadTestRunState{
-		Command:     []string{"sh", "-c", `echo "token=$K6_CLOUD_TOKEN"`},
+		Command:     []string{"sh", "-c", `echo "passed=$([ "$K6_CLOUD_TOKEN" = secret-token ] && echo yes)"; echo "token=$K6_CLOUD_TOKEN"`},
 		ExecutionId: newExecutionDir(t),
 	}
 	_, err := start(state, "secret-token")
 	require.NoError(t, err)
 
 	_, messages := awaitCompletion(t, state)
-	assert.Equal(t, []string{"token=secret-token"}, messages)
+	assert.Equal(t, []string{"passed=yes", "token=***"}, messages, "the token reaches k6 but not the execution log")
+}
+
+func Test_start_hides_env_values_in_the_output(t *testing.T) {
+	state := &K6LoadTestRunState{
+		Command:     []string{"sh", "-c", `echo "key=s3cr3t-value duration=30s"`, "--env", "API_KEY=s3cr3t-value", "--env", "K6_DURATION=30s"},
+		ExecutionId: newExecutionDir(t),
+	}
+	_, err := start(state, "")
+	require.NoError(t, err)
+
+	_, messages := awaitCompletion(t, state)
+	assert.Equal(t, []string{"key=*** duration=30s"}, messages, "K6_DURATION is set by the extension and stays readable")
 }
 
 func Test_stdOutToMessages(t *testing.T) {

@@ -100,13 +100,16 @@ func Test_k6Environment_withAllowList(t *testing.T) {
 }
 
 func Test_maskedCommand(t *testing.T) {
-	command := []string{"k6", "run", "script.js", "--env", "API_KEY=secret", "-e", "PASSWORD=a=b", "--env", "NOVALUE", "--out", "json=metrics.json"}
-	got := maskedCommand(command)
-	want := "k6 run script.js --env API_KEY=*** -e PASSWORD=*** --env NOVALUE --out json=metrics.json"
+	command := []string{"k6", "run", "script.js", "--env", "API_KEY=secret", "-e", "PASSWORD=a=b", "--env", "NOVALUE", "--env=TOKEN=t0k3n", "--env", "K6_DURATION=30s", "--env", "K6_VUS=10", "--out", "json=metrics.json"}
+	got := secretArgs.Join(command)
+	want := "k6 run script.js --env API_KEY=*** -e PASSWORD=*** --env NOVALUE --env=TOKEN=*** --env K6_DURATION=30s --env K6_VUS=10 --out json=metrics.json"
 	if got != want {
-		t.Errorf("maskedCommand() = %q, want %q", got, want)
+		t.Errorf("secretArgs.Join() = %q, want %q", got, want)
 	}
 	if command[4] != "API_KEY=secret" {
-		t.Errorf("maskedCommand() modified the command: %v", command)
+		t.Errorf("secretArgs.Join() modified the command: %v", command)
+	}
+	if values := secretArgs.Values(command); !slices.Equal(values, []string{"secret", "a=b", "t0k3n"}) {
+		t.Errorf("secretArgs.Values() = %v", values)
 	}
 }

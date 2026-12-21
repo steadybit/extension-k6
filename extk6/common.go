@@ -19,6 +19,7 @@ import (
 	"github.com/steadybit/extension-kit/extcmd"
 	"github.com/steadybit/extension-kit/extconversion"
 	"github.com/steadybit/extension-kit/extfile"
+	"github.com/steadybit/extension-kit/extmask"
 	"github.com/steadybit/extension-kit/extutil"
 )
 
@@ -169,19 +170,12 @@ func environmentArgs(environment []map[string]string) []string {
 	return args
 }
 
-// maskedCommand joins the command for logging, with the values of "--env KEY=VALUE" / "-e KEY=VALUE" replaced by ***,
-// as they may carry secrets. Only for logging, the executed command is unchanged.
-func maskedCommand(command []string) string {
-	masked := slices.Clone(command)
-	for i := 1; i < len(masked); i++ {
-		if masked[i-1] != "--env" && masked[i-1] != "-e" {
-			continue
-		}
-		if key, _, found := strings.Cut(masked[i], "="); found {
-			masked[i] = key + "=***"
-		}
-	}
-	return strings.Join(masked, " ")
+// secretArgs are the arguments carrying user values that may be secrets ("--env KEY=VALUE", "-e KEY=VALUE" and the
+// "--env=KEY=VALUE" form). K6_DURATION and K6_VUS are set by the extension and stay readable, also in k6's output.
+var secretArgs = extmask.Args{
+	Flags:    []string{"--env", "-e"},
+	Prefixes: []string{"--env=", "-e="},
+	Keep:     []string{"K6_DURATION", k6VusParameter},
 }
 
 // optionOverrides turns the Duration and Virtual users parameters into the k6 options K6_DURATION / K6_VUS. k6 reads
@@ -206,13 +200,16 @@ func formatK6Duration(ms int64) string {
 }
 
 func start(state *K6LoadTestRunState, token string) (*action_kit_api.StartResult, error) {
-	log.Info().Msgf("Starting k6 load test with command: %s", maskedCommand(state.Command))
+	log.Info().Msgf("Starting k6 load test with command: %s", secretArgs.Join(state.Command))
 	cmd := exec.Command(state.Command[0], state.Command[1:]...)
 	cmd.Env = k6Environment()
 	if token != "" {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("K6_CLOUD_TOKEN=%s", token))
 	}
 	cmdState := extcmd.NewCmdState(cmd)
+	// k6 prints what scripts log, so the values passed to it must not show in the execution log
+	cmdState.MaskValues(secretArgs.Values(state.Command)...)
+	cmdState.MaskValues(token)
 	state.CmdStateID = cmdState.Id
 	err := cmd.Start()
 	if err != nil {
