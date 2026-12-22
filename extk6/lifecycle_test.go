@@ -195,14 +195,22 @@ func Test_start_passes_cloud_token(t *testing.T) {
 
 func Test_start_hides_env_values_in_the_output(t *testing.T) {
 	state := &K6LoadTestRunState{
-		Command:     []string{"sh", "-c", `echo "key=s3cr3t-value duration=30s"`, "--env", "API_KEY=s3cr3t-value", "--env", "K6_DURATION=30s"},
+		Command: []string{"sh", "-c", `echo "key=s3cr3t-value users=1000 protocol=https duration=30s"`,
+			"--env", "API_KEY=s3cr3t-value", "--env", "USERS=1000", "--env", "PROTOCOL=https", "--env", "K6_DURATION=30s"},
 		ExecutionId: newExecutionDir(t),
 	}
 	_, err := start(state, "")
 	require.NoError(t, err)
 
 	_, messages := awaitCompletion(t, state)
-	assert.Equal(t, []string{"key=*** duration=30s"}, messages, "K6_DURATION is set by the extension and stays readable")
+	assert.Equal(t, []string{"key=*** users=1000 protocol=https duration=30s"}, messages, "only values with a secret name are hidden")
+}
+
+func Test_outputSecrets(t *testing.T) {
+	command := []string{"k6", "run", "--env", "API_KEY=s3cr3t-value", "--env", "PROTOCOL=https", "--env", "AUTH_LEVEL=error",
+		"--env", "TOKEN_HOST=https://app.k6.io", "script.js"}
+	assert.Equal(t, []string{"s3cr3t-value", "cl0ud-t0ken"}, outputSecrets(command, "cl0ud-t0ken"),
+		"plain settings and values that are part of the parsed markers are not hidden")
 }
 
 func Test_stdOutToMessages(t *testing.T) {

@@ -32,6 +32,8 @@ const (
 
 	// k6VusParameter is named after the k6 option it is passed as, so it needs no mapping.
 	k6VusParameter = "K6_VUS"
+	// cloudRunMarker precedes the cloud run ID in k6's output
+	cloudRunMarker = "output: https://app.k6.io/runs/"
 )
 
 type K6LoadTestRunState struct {
@@ -178,6 +180,22 @@ var secretArgs = extmask.Args{
 	Keep:     []string{"K6_DURATION", k6VusParameter},
 }
 
+// outputMarkers is the text status() looks for in k6's output. A value hidden there would hide what it parses.
+var outputMarkers = []string{cloudRunMarker, "level=error", "msg="}
+
+// outputSecrets returns the values to hide in k6's output: the values of "Environment variables" whose name looks
+// secret, and the cloud token. Other values are plain settings, and hiding them would garble the output. A value that
+// is part of the text status() parses is left out, so the cloud run ID and k6's errors are still found.
+func outputSecrets(command []string, token string) []string {
+	var values []string
+	for _, value := range append(secretArgs.SecretValues(command), token) {
+		if !slices.ContainsFunc(outputMarkers, func(marker string) bool { return strings.Contains(marker, value) }) {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
 // optionOverrides turns the Duration and Virtual users parameters into the k6 options K6_DURATION / K6_VUS. k6 reads
 // them from --env as well, overriding the script's options (also those of an archive). Unset or 0 values are left out.
 func optionOverrides(config map[string]any) []string {
@@ -207,9 +225,8 @@ func start(state *K6LoadTestRunState, token string) (*action_kit_api.StartResult
 		cmd.Env = append(cmd.Env, fmt.Sprintf("K6_CLOUD_TOKEN=%s", token))
 	}
 	cmdState := extcmd.NewCmdState(cmd)
-	// k6 prints what scripts log, so the values passed to it must not show in the execution log
-	cmdState.MaskValues(secretArgs.Values(state.Command)...)
-	cmdState.MaskValues(token)
+	// k6 prints what scripts log, so secret values passed to it must not show in the execution log
+	cmdState.MaskValues(outputSecrets(state.Command, token)...)
 	state.CmdStateID = cmdState.Id
 	err := cmd.Start()
 	if err != nil {
@@ -284,7 +301,7 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 func addCloudRunIdToState(lines []string, state *K6LoadTestRunState) {
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(strings.ReplaceAll(line, "\n", ""))
-		cloudRunId := substringAfter(trimmed, "output: https://app.k6.io/runs/")
+		cloudRunId := substringAfter(trimmed, cloudRunMarker)
 		if cloudRunId != nil {
 			log.Info().Msgf("Found cloud run id: %s", *cloudRunId)
 			state.CloudRunId = *cloudRunId
