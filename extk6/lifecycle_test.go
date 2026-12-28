@@ -206,11 +206,49 @@ func Test_start_hides_env_values_in_the_output(t *testing.T) {
 	assert.Equal(t, []string{"key=*** users=1000 protocol=https duration=30s"}, messages, "only values with a secret name are hidden")
 }
 
-func Test_outputSecrets(t *testing.T) {
-	command := []string{"k6", "run", "--env", "API_KEY=s3cr3t-value", "--env", "PROTOCOL=https", "--env", "AUTH_LEVEL=error",
-		"--env", "TOKEN_HOST=https://app.k6.io", "script.js"}
-	assert.Equal(t, []string{"s3cr3t-value", "cl0ud-t0ken"}, outputSecrets(command, "cl0ud-t0ken"),
-		"plain settings and values that are part of the parsed markers are not hidden")
+func Test_status_parses_the_unmasked_output(t *testing.T) {
+	// the cloud run ID and k6's error message are found as without masking, also when a value of "Environment
+	// variables" is part of them; only what the extension logs is masked
+	script := `echo "  output: https://app.k6.io/runs/1234567"; ` +
+		`echo 'time="t" level=error msg="login failed with key 4567-sk_live_51Hc9Xq" source=console'; exit 108`
+	tests := []struct {
+		name      string
+		env       []string
+		wantTitle string
+		wantLog   string
+	}{
+		{"no variables", nil, `"login failed with key 4567-sk_live_51Hc9Xq" source=console`, "  output: https://app.k6.io/runs/1234567"},
+		{"plain settings", []string{"PROTOCOL=https", "HOST=app.k6.io", "LOG_LEVEL=error"},
+			`"login failed with key 4567-sk_live_51Hc9Xq" source=console`, "  output: https://app.k6.io/runs/1234567"},
+		{"a secret that is part of the marker", []string{"TOKEN_URL=https://app.k6.io"},
+			`"login failed with key 4567-sk_live_51Hc9Xq" source=console`, "  output: ***/runs/1234567"},
+		{"a secret that is part of the run ID", []string{"API_KEY=4567"},
+			`"login failed with key ***-sk_live_51Hc9Xq" source=console`, "  output: https://app.k6.io/runs/123***"},
+		{"a secret in the error message", []string{"API_KEY=sk_live_51Hc9Xq"},
+			`"login failed with key 4567-***" source=console`, "  output: https://app.k6.io/runs/1234567"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			command := []string{"sh", "-c", script}
+			for _, e := range tt.env {
+				command = append(command, "--env", e)
+			}
+			state := &K6LoadTestRunState{Command: command, ExecutionId: newExecutionDir(t)}
+			_, err := start(state, "")
+			require.NoError(t, err)
+
+			result, messages := awaitCompletion(t, state)
+			assert.Equal(t, "1234567", state.CloudRunId, "the cloud run ID")
+			require.NotNil(t, result.Error)
+			assert.Equal(t, tt.wantTitle, strings.TrimSpace(result.Error.Title), "the error title, masked after it was found")
+			assert.Contains(t, messages, strings.TrimSpace(tt.wantLog), "what the run log shows")
+
+			_, err = stop(state)
+			require.NoError(t, err)
+			_, registered := logMaskers.Load(state.CmdStateID)
+			assert.False(t, registered, "stop forgets the masker")
+		})
+	}
 }
 
 func Test_stdOutToMessages(t *testing.T) {

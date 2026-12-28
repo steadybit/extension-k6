@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -180,20 +181,31 @@ var secretArgs = extmask.Args{
 	Keep:     []string{"K6_DURATION", k6VusParameter},
 }
 
-// outputMarkers is the text status() looks for in k6's output. A value hidden there would hide what it parses.
-var outputMarkers = []string{cloudRunMarker, "level=error", "msg="}
+// logMaskers holds, per running k6 command (by its CmdState id), the masker for what the extension logs and shows of
+// k6's output. It stays in the extension's memory: the action state goes to the platform.
+var logMaskers sync.Map
 
-// outputSecrets returns the values to hide in k6's output: the values of "Environment variables" whose name looks
-// secret, and the cloud token. Other values are plain settings, and hiding them would garble the output. A value that
-// is part of the text status() parses is left out, so the cloud run ID and k6's errors are still found.
-func outputSecrets(command []string, token string) []string {
-	var values []string
-	for _, value := range append(secretArgs.SecretValues(command), token) {
-		if !slices.ContainsFunc(outputMarkers, func(marker string) bool { return strings.Contains(marker, value) }) {
-			values = append(values, value)
-		}
+// startLogMasking registers the values to hide in what the extension logs of k6's output: the values of "Environment
+// variables" whose name looks secret, and the cloud token. Other values are plain settings and stay readable.
+func startLogMasking(cmdStateId string, command []string, token string) {
+	logMaskers.Store(cmdStateId, extmask.NewMasker(append(secretArgs.SecretValues(command), token)...))
+}
+
+// logMasker returns the masker of a command; nil (which hides nothing) if there is none.
+func logMasker(cmdStateId string) *extmask.Masker {
+	m, _ := logMaskers.Load(cmdStateId)
+	masker, _ := m.(*extmask.Masker)
+	return masker
+}
+
+// maskLines returns a masked copy of k6's output lines for the pod log, the run log and the k6_log.txt artifact. The
+// extension parses the unmasked lines, so the cloud run ID and k6's error message are found as before.
+func maskLines(masker *extmask.Masker, lines []string) []string {
+	masked := make([]string, len(lines))
+	for i, line := range lines {
+		masked[i] = masker.Mask(line)
 	}
-	return values
+	return masked
 }
 
 // optionOverrides turns the Duration and Virtual users parameters into the k6 options K6_DURATION / K6_VUS. k6 reads
@@ -225,8 +237,8 @@ func start(state *K6LoadTestRunState, token string) (*action_kit_api.StartResult
 		cmd.Env = append(cmd.Env, fmt.Sprintf("K6_CLOUD_TOKEN=%s", token))
 	}
 	cmdState := extcmd.NewCmdState(cmd)
-	// k6 prints what scripts log, so secret values passed to it must not show in the execution log
-	cmdState.MaskValues(outputSecrets(state.Command, token)...)
+	// k6 prints what scripts log, so secret values passed to it must not show in what the extension logs
+	startLogMasking(cmdState.Id, state.Command, token)
 	state.CmdStateID = cmdState.Id
 	err := cmd.Start()
 	if err != nil {
@@ -260,7 +272,9 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 	exitCode := cmdState.ExitCode()
 	stdOut := cmdState.GetLines(false)
 	addCloudRunIdToState(stdOut, state)
-	stdOutToLog(stdOut)
+	masker := logMasker(state.CmdStateID)
+	logged := maskLines(masker, stdOut)
+	stdOutToLog(logged)
 	if exitCode == -1 {
 		log.Debug().Msgf("K6 is still running")
 		result.Completed = false
@@ -278,7 +292,7 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 		title := fmt.Sprintf("k6 run failed with exit code %d", exitCode)
 		stdOutError := extractErrorFromStdOut(stdOut)
 		if stdOutError != nil {
-			title = *stdOutError
+			title = masker.Mask(*stdOutError)
 		}
 		result.Completed = true
 		result.Error = &action_kit_api.ActionKitError{
@@ -288,10 +302,10 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 	}
 
 	filename := fmt.Sprintf("/tmp/steadybit/%v/k6_log.txt", state.ExecutionId) //Folder is managed by action_kit_sdk's file download handling
-	if err := extfile.AppendToFile(filename, stdOut); err != nil {
+	if err := extfile.AppendToFile(filename, logged); err != nil {
 		return nil, extension_kit.ToError("Failed to append log to file", err)
 	}
-	messages := stdOutToMessages(stdOut)
+	messages := stdOutToMessages(logged)
 	log.Debug().Msgf("Returning %d messages", len(messages))
 
 	result.Messages = new(messages)
@@ -374,6 +388,8 @@ func stop(state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
 		}, nil
 	}
 	extcmd.RemoveCmdState(state.CmdStateID)
+	masker := logMasker(state.CmdStateID)
+	logMaskers.Delete(state.CmdStateID)
 
 	// kill k6 if it is still running
 	var pid = state.Pid
@@ -384,13 +400,13 @@ func stop(state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
 	_ = process.Kill()
 
 	// read Stout and Stderr and send it as Messages
-	stdOut := cmdState.GetLines(true)
-	stdOutToLog(stdOut)
+	logged := maskLines(masker, cmdState.GetLines(true))
+	stdOutToLog(logged)
 	filename := fmt.Sprintf("/tmp/steadybit/%v/k6_log.txt", state.ExecutionId) //Folder is managed by action_kit_sdk's file download handling
-	if err := extfile.AppendToFile(filename, stdOut); err != nil {
+	if err := extfile.AppendToFile(filename, logged); err != nil {
 		return nil, extension_kit.ToError("Failed to append log to file", err)
 	}
-	messages := stdOutToMessages(stdOut)
+	messages := stdOutToMessages(logged)
 
 	// read return code and send it as Message
 	exitCode := cmdState.ExitCode()
