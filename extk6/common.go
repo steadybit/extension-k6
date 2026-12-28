@@ -261,6 +261,9 @@ func start(state *K6LoadTestRunState, token string) (*action_kit_api.StartResult
 func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 	log.Debug().Msgf("Checking K6 status for %d\n", state.Pid)
 
+	// load the masker first: stop removes the command state before the masker, so a status running alongside stop
+	// either gets both or returns below without reading any output
+	masker := logMasker(state.CmdStateID)
 	cmdState, err := extcmd.GetCmdState(state.CmdStateID)
 	if err != nil {
 		return nil, extension_kit.ToError("Failed to find command state", err)
@@ -272,7 +275,6 @@ func status(state *K6LoadTestRunState) (*action_kit_api.StatusResult, error) {
 	exitCode := cmdState.ExitCode()
 	stdOut := cmdState.GetLines(false)
 	addCloudRunIdToState(stdOut, state)
-	masker := logMasker(state.CmdStateID)
 	logged := maskLines(masker, stdOut)
 	stdOutToLog(logged)
 	if exitCode == -1 {
@@ -400,7 +402,12 @@ func stop(state *K6LoadTestRunState) (*action_kit_api.StopResult, error) {
 	_ = process.Kill()
 
 	// read Stout and Stderr and send it as Messages
-	logged := maskLines(masker, cmdState.GetLines(true))
+	// the last line may end partway through a value: k6 is killed and the rest is never read
+	lines := cmdState.GetLines(true)
+	logged := maskLines(masker, lines)
+	if n := len(lines); n > 0 && !strings.HasSuffix(lines[n-1], "\n") {
+		logged[n-1] = masker.MaskPartial(lines[n-1])
+	}
 	stdOutToLog(logged)
 	filename := fmt.Sprintf("/tmp/steadybit/%v/k6_log.txt", state.ExecutionId) //Folder is managed by action_kit_sdk's file download handling
 	if err := extfile.AppendToFile(filename, logged); err != nil {

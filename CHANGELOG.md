@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- fix: the run log and the attached k6 log no longer show the values of the variables in the "Environment variables" parameter whose name looks like a secret (it contains key, token, secret, pass, pwd, credential or auth) or of the k6 Cloud API token when the script prints them, e.g. in a URL or a header. Other variables are settings and stay readable
+- fix: the run log and the attached k6 log no longer show the values of the variables in the "Environment variables" parameter whose name looks like a secret (it contains key, token, secret, pass, pwd, credential, auth, cookie, session, bearer, jwt or dsn), the passwords in URL values, or the k6 Cloud API token when the script prints them, e.g. in a URL or a header. Other variables are settings and stay readable
 
 ## v1.4.9
 

@@ -206,6 +206,36 @@ func Test_start_hides_env_values_in_the_output(t *testing.T) {
 	assert.Equal(t, []string{"key=*** users=1000 protocol=https duration=30s"}, messages, "only values with a secret name are hidden")
 }
 
+func Test_stop_hides_the_start_of_a_secret_in_an_unfinished_line(t *testing.T) {
+	// k6 is killed while printing a secret: the rest of the line is never read
+	state := &K6LoadTestRunState{
+		Command:     []string{"sh", "-c", `printf 'request with key sk_live_5'; sleep 10`, "--env", "API_KEY=sk_live_51Hc9Xq"},
+		ExecutionId: newExecutionDir(t),
+	}
+	_, err := start(state, "")
+	require.NoError(t, err)
+
+	// the line is unfinished, so status returns nothing yet
+	require.Eventually(t, func() bool {
+		cmdState, err := extcmd.GetCmdState(state.CmdStateID)
+		return err == nil && len(cmdState.GetLines(true)) > 0
+	}, 5*time.Second, 20*time.Millisecond)
+
+	result, err := stop(state)
+	require.NoError(t, err)
+	var messages []string
+	for _, m := range *result.Messages {
+		messages = append(messages, m.Message)
+	}
+	assert.Contains(t, messages, "request with key ***")
+	for _, m := range messages {
+		assert.NotContains(t, m, "sk_live")
+	}
+	logFile, err := os.ReadFile(fmt.Sprintf("/tmp/steadybit/%v/k6_log.txt", state.ExecutionId))
+	require.NoError(t, err)
+	assert.NotContains(t, string(logFile), "sk_live", "the attached k6 log")
+}
+
 func Test_status_parses_the_unmasked_output(t *testing.T) {
 	// the cloud run ID and k6's error message are found as without masking, also when a value of "Environment
 	// variables" is part of them; only what the extension logs is masked
